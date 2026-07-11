@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="ur" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>AWD Learning Hub (Skills Courses)</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#101B2D">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AWD Hub">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<style>
+  :root{
+    --navy:#101B2D; --navy2:#182742; --card:#ffffff;
+    --amber:#E8A33D; --amber-dark:#C9821E; --teal:#3FA796;
+    --grey:#8891A3; --danger:#C1454B; --bg:#EEE9DE; --text:#1c2431; --muted:#68707f;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0; font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif; background:var(--bg); color:var(--text); min-height:100vh;}
+  .urdu{font-family:'Jameel Noori Nastaleeq','Noto Nastaliq Urdu',Tahoma,sans-serif; line-height:2.1;}
+  header.top{background:linear-gradient(135deg,var(--navy),var(--navy2)); color:#fff; padding:22px 18px 26px; position:relative; overflow:hidden;}
+  header.top::after{content:""; position:absolute; right:-40px; top:-40px; width:160px; height:160px; border-radius:50%; background:radial-gradient(circle,rgba(232,163,61,.35),transparent 70%);}
+  header.top h1{margin:0; font-size:1.35rem; letter-spacing:.3px; position:relative; z-index:1;}
+  header.top p{margin:6px 0 0; opacity:.8; font-size:.85rem; position:relative; z-index:1;}
+  .statusbar{display:flex; align-items:center; gap:6px; margin-top:10px; position:relative; z-index:1; font-size:.75rem;}
+  .dot-status{width:8px; height:8px; border-radius:50%; background:var(--grey);}
+  .dot-status.online{background:#4CC38A;}
+  .dot-status.offline{background:var(--danger);}
+  .wrap{max-width:920px; margin:0 auto; padding:16px;}
+  .panelbar{display:flex; gap:10px; margin:-18px auto 18px; max-width:920px; padding:0 16px; position:relative; z-index:2;}
+  .panelbtn{flex:1; background:var(--card); border:none; border-radius:var(--radius); padding:16px 8px; text-align:center; cursor:pointer; box-shadow:0 6px 16px rgba(16,27,45,.18); font-weight:600; font-size:.95rem; color:var(--navy); transition:transform .15s ease;}
+  .panelbtn:active{transform:scale(.97);}
+  .panelbtn small{display:block; font-weight:400; color:var(--muted); margin-top:3px; font-size:.72rem;}
+  .card{background:var(--card); border-radius:var(--radius); padding:18px; margin-bottom:14px; box-shadow:0 3px 10px rgba(16,27,45,.08);}
+  .card h2{margin-top:0; font-size:1.05rem; color:var(--navy); border-bottom:2px solid #f0ece2; padding-bottom:8px;}
+  label{display:block; font-size:.82rem; color:var(--muted); margin:10px 0 4px;}
+  input[type=text], input[type=password], input[type=tel], input[type=email], textarea, select{width:100%; padding:11px; border:1px solid #d9d4c8; border-radius:10px; font-size:.95rem; background:#fbfaf6; color:var(--text);}
+  textarea{min-height:80px; resize:vertical;}
+  textarea.code{min-height:140px; font-family:monospace; font-size:.8rem; direction:ltr; text-align:left;}
+  button{font-family:inherit; cursor:pointer; border:none; border-radius:10px; padding:11px 16px; font-size:.9rem; font-weight:600;}
+  .btn-primary{background:var(--amber); color:#241a06;}
+  .btn-primary:active{background:var(--amber-dark);}
+  .btn-secondary{background:#eef0f4; color:var(--navy);}
+  .btn-danger{background:var(--danger); color:#fff;}
+  .btn-teal{background:var(--teal); color:#04231e;}
+  .btn-block{width:100%; margin-top:10px;}
+  .row{display:flex; gap:8px; flex-wrap:wrap;}
+  .row > *{flex:1; min-width:120px;}
+  .tabs{display:flex; gap:6px; overflow-x:auto; margin-bottom:14px; padding-bottom:2px;}
+  .tab{background:#fff; border:1px solid #e2ddd0; padding:9px 14px; border-radius:20px; white-space:nowrap; cursor:pointer; font-size:.82rem; font-weight:600; color:var(--muted);}
+  .tab.active{background:var(--navy); color:#fff; border-color:var(--navy);}
+  .hidden{display:none !important;}
+  .backlink{background:none; color:#fff; opacity:.85; padding:0; font-size:.85rem; font-weight:400; text-decoration:underline;}
+  .course-item{border:1px solid #ece7da; border-radius:12px; padding:12px; margin-bottom:10px; background:#fffdf9;}
+  .course-item h3{margin:0 0 8px; font-size:1rem; color:var(--navy); display:flex; justify-content:space-between; align-items:center; gap:8px;}
+  .course-item h3 input{font-weight:700; font-size:1rem; border:none; background:transparent; padding:2px; width:auto; flex:1;}
+  .lecture-row{display:flex; gap:6px; align-items:center; margin-bottom:6px;}
+  .lecture-row span.num{background:var(--navy); color:#fff; border-radius:50%; width:26px; height:26px; display:flex; align-items:center; justify-content:center; font-size:.75rem; flex-shrink:0;}
+  .lecture-row input{flex:1;}
+  .small{font-size:.78rem; color:var(--muted);}
+  .badge{display:inline-block; padding:3px 9px; border-radius:20px; font-size:.7rem; font-weight:700;}
+  .badge.locked{background:#eceff3; color:var(--grey);}
+  .badge.open{background:#e4f6f2; color:#1c7d6b;}
+  .badge.done{background:#fdeed7; color:var(--amber-dark);}
+  table{width:100%; border-collapse:collapse; font-size:.82rem;}
+  th,td{padding:8px 6px; text-align:start; border-bottom:1px solid #efeade;}
+  th{color:var(--muted); font-weight:600;}
+  .progressbar{background:#eceff3; border-radius:20px; height:8px; overflow:hidden; margin-top:4px;}
+  .progressbar > div{background:var(--teal); height:100%;}
+  .lec-line{display:flex; justify-content:space-between; align-items:center; gap:8px; padding:9px 4px; border-bottom:1px dashed #ece7da; font-size:.88rem;}
+  .lec-line:last-child{border-bottom:none;}
+  .lockicon{color:var(--grey);}
+  .msgbox{background:#fff7ea; border:1px solid #f0dcae; padding:12px; border-radius:10px; margin:8px 0; font-size:.88rem;}
+  .footer-note{text-align:center; font-size:.72rem; color:var(--muted); padding:20px 10px 30px;}
+  .toast{position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--navy); color:#fff; padding:10px 18px; border-radius:30px; font-size:.85rem; box-shadow:0 6px 20px rgba(0,0,0,.25); z-index:999; opacity:0; transition:opacity .3s ease;}
+  .toast.show{opacity:1;}
+  .empty{text-align:center; color:var(--muted); padding:20px; font-size:.85rem;}
+  a.linkbtn{color:var(--navy); font-weight:600; text-decoration:none; border-bottom:2px solid var(--amber);}
+  .steps{padding-inline-start:20px;}
+  .steps li{margin-bottom:8px; font-size:.88rem;}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <button class="backlink hidden" id="backBtn" onclick="goHome()">&larr; مرکزی صفحہ</button>
+  <h1 id="appTitle">AWD Learning Hub (Skills Courses)</h1>
+</header>
+
+<div class="wrap">
+
+  <div id="view-home">
+    <div class="panelbar" style="margin-top:0;">
+      <button class="panelbtn" onclick="openDirectorLogin()">🗂️ Director<small>مینجمنٹ</small></button>
+      <button class="panelbtn" onclick="openTeacherLogin()">🧑‍🏫 Teacher<small>لیکچرز</small></button>
+      <button class="panelbtn" onclick="openStudent()">🎓 Student<small>کورسز دیکھیں</small></button>
+    </div>
+    <div class="card">
+      <h2 class="urdu" dir="rtl">خوش آمدید</h2>
+      <p class="urdu" dir="rtl">اپنا پینل منتخب کریں۔ طلبہ کے لیے "Student" پینل ہے جہاں سے وہ اپنے کورسز دیکھ سکتے ہیں۔ اس ٹول کو کام کرنے کے لیے انٹرنیٹ کنکشن ضروری ہے۔</p>
+    </div>
+  </div>
+
+  <div id="view-director-login" class="hidden">
+    <div class="card">
+      <h2>Director Login</h2>
+      <label class="urdu" dir="rtl">پاسورڈ درج کریں</label>
+      <input type="password" id="dirPass" placeholder="Password">
+      <button class="btn-primary btn-block" onclick="checkDirectorLogin()">Login</button>
+    </div>
+  </div>
+
+  <div id="view-teacher-login" class="hidden">
+    <div class="card">
+      <h2>Teacher Login</h2>
+      <label class="urdu" dir="rtl">پاسورڈ درج کریں</label>
+      <input type="password" id="teachPass" placeholder="Password">
+      <button class="btn-primary btn-block" onclick="checkTeacherLogin()">Login</button>
+    </div>
+  </div>
+
+  <div id="view-admin" class="hidden">
+    <div class="tabs" id="adminTabs"></div>
+    <div id="admin-content"></div>
+  </div>
+
+  <div id="view-student" class="hidden">
+    <div id="student-content"></div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script id="fb-config" type="application/json">{"apiKey":"AIzaSyCNrS8Mqv-cRmwMzF-K5UzH2zV-znRwqDs","authDomain":"awdskillscourses.firebaseapp.com","databaseURL":"https://awdskillscourses-default-rtdb.firebaseio.com","projectId":"awdskillscourses","storageBucket":"awdskillscourses.firebasestorage.app","messagingSenderId":"285382134948","appId":"1:285382134948:web:f268a311823d51dccaea31"}</script>
+
+<script>
+/* ================= CONFIG ================= */
+const DIRECTOR_PASSWORD = "112233";
+const TEACHER_PASSWORD  = "abcd1234";
+const LOCK_HOURS = 12;
+const LOCK_MS = LOCK_HOURS*60*60*1000;
+
+const DEFAULT_DATA = {
+  appTitle: "AWD Learning Hub (Skills Courses)",
+  settings: {
+    notEnrolledMessage: "معذرت، آپ کی اس کورس میں انرولمنٹ نہیں ہے۔ براہ کرم نیچے دیے گئے طریقے کے مطابق رجسٹریشن کروائیں۔"
+  },
+  courses: {},       // id -> {name, lectures:[{num,title,link}], registrationInstructions}
+  enrollments: {},   // courseId -> [studentId,...]
+  studentNames: {},  // studentId -> name
+  progress: {},      // studentId -> { courseId: {unlocked,lastOpenTime,certRequested,certIssued} }
+  registrationRequests: {} // id -> {courseId,courseName,name,whatsapp,screenshot,status,createdAt}
+};
+
+let DATA = JSON.parse(JSON.stringify(DEFAULT_DATA));
+let ROLE = null;
+let FIREBASE_CONFIG = null;
+let fbApp = null, db = null, fbReady = false;
+let currentAdminTab = 'setup';
+let currentStudentCourseId = null;
+let currentStudentSid = null;
+
+/* ================= FIREBASE INIT ================= */
+function loadEmbeddedConfig(){
+  try{
+    const raw = document.getElementById('fb-config').textContent.trim();
+    if(raw && raw !== "__EMBEDDED_FIREBASE_CONFIG__" && raw.length>2){
+      return JSON.parse(raw);
+    }
+  }catch(e){}
+  try{
+    const ls = localStorage.getItem('awd_fb_config');
+    if(ls) return JSON.parse(ls);
+  }catch(e){}
+  return null;
+}
+
+function normalizeData(val){
+  const d = val || {};
+  return {
+    appTitle: d.appTitle || DEFAULT_DATA.appTitle,
+    settings: Object.assign({}, DEFAULT_DATA.settings, d.settings||{}),
+    courses: d.courses || {},
+    enrollments: d.enrollments || {},
+    studentNames: d.studentNames || {},
+    progress: d.progress || {},
+    registrationRequests: d.registrationRequests || {}
+  };
+}
+
+function initFirebaseIfPossible(){
+  if(!FIREBASE_CONFIG) return;
+  try{
+    fbApp = firebase.initializeApp(FIREBASE_CONFIG);
+    db = firebase.database();
+
+    db.ref('.info/connected').on('value', snap=>{
+      const dot = document.getElementById('connDot');
+      const txt = document.getElementById('connText');
+      if(!dot || !txt) return;
+      if(snap.val()===true){ dot.className='dot-status online'; txt.textContent='لائیو — ریئل ٹائم منسلک'; }
+      else{ dot.className='dot-status offline'; txt.textContent='رابطہ نہیں — انٹرنیٹ چیک کریں'; }
+    });
+
+    db.ref('/').on('value', snap=>{
+      DATA = normalizeData(snap.val());
+      try{ localStorage.setItem('awd_lms_cache', JSON.stringify(DATA)); }catch(e){}
+      document.getElementById('appTitle').textContent = DATA.appTitle;
+      document.title = DATA.appTitle;
+      rerenderCurrentView();
+    }, err=>{
+      showToast('Firebase خرابی: '+err.message);
+    });
+
+    fbReady = true;
+  }catch(e){
+    fbReady = false;
+    showToast('Firebase شروع نہیں ہو سکا: '+e.message);
+  }
+}
+
+function rerenderCurrentView(){
+  if(!document.getElementById('view-admin').classList.contains('hidden')){
+    renderAdminTab(currentAdminTab);
+  } else if(!document.getElementById('view-student').classList.contains('hidden')){
+    if(currentStudentCourseId && currentStudentSid){
+      renderStudentLectures(currentStudentCourseId, currentStudentSid);
+    } else if(!currentStudentCourseId){
+      renderStudentCourseList();
+    }
+  }
+}
+
+/* ================= UTIL ================= */
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2500);
+}
+function normalizeId(v){ return (v||'').trim().toLowerCase(); }
+function uid(prefix){ return prefix+'_'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function escapeHtml(str){ return (str||'').replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function escapeAttr(str){ return escapeHtml(str); }
+function requireFirebase(){
+  if(!fbReady){ showToast('پہلے Firebase سیٹ اپ مکمل کریں'); return false; }
+  return true;
+}
+
+/* ================= NAVIGATION ================= */
+function hideAll(){
+  ['view-home','view-director-login','view-teacher-login','view-admin','view-student'].forEach(id=>{
+    document.getElementById(id).classList.add('hidden');
+  });
+}
+function goHome(){
+  ROLE=null; currentStudentCourseId=null; currentStudentSid=null;
+  hideAll();
+  document.getElementById('view-home').classList.remove('hidden');
+  document.getElementById('backBtn').classList.add('hidden');
+}
+function showBack(){ document.getElementById('backBtn').classList.remove('hidden'); }
+function openDirectorLogin(){ hideAll(); document.getElementById('view-director-login').classList.remove('hidden'); showBack(); }
+function openTeacherLogin(){ hideAll(); document.getElementById('view-teacher-login').classList.remove('hidden'); showBack(); }
+
+function checkDirectorLogin(){
+  const v = document.getElementById('dirPass').value;
+  if(v === DIRECTOR_PASSWORD){ ROLE='director'; currentAdminTab = fbReady ? 'courses' : 'setup'; enterAdmin(); }
+  else showToast('غلط پاسورڈ');
+}
+function checkTeacherLogin(){
+  const v = document.getElementById('teachPass').value;
+  if(v === TEACHER_PASSWORD){ ROLE='teacher'; currentAdminTab = fbReady ? 'courses' : 'setup'; enterAdmin(); }
+  else showToast('غلط پاسورڈ');
+}
+function enterAdmin(){
+  hideAll();
+  document.getElementById('view-admin').classList.remove('hidden');
+  showBack();
+  renderAdminTabs();
+  renderAdminTab(currentAdminTab);
+}
+
+/* ================= ADMIN TABS ================= */
+function renderAdminTabs(){
+  const tabs = [];
+  if(ROLE==='director') tabs.push(['setup','Firebase سیٹ اپ']);
+  tabs.push(['courses','کورسز اور لیکچرز']);
+  tabs.push(['enroll','انرولمنٹ']);
+  tabs.push(['regrequests','رجسٹریشن درخواستیں']);
+  tabs.push(['progress','طلبہ کی پیشرفت']);
+  tabs.push(['certs','سرٹیفکیٹ درخواستیں']);
+  if(ROLE==='director') tabs.push(['settings','سیٹنگز']);
+  tabs.push(['share','فائل شیئر کریں']);
+
+  document.getElementById('adminTabs').innerHTML = tabs.map(t=>
+    `<div class="tab" data-tab="${t[0]}" onclick="renderAdminTab('${t[0]}')">${t[1]}</div>`
+  ).join('');
+}
+function setActiveTab(name){
+  document.querySelectorAll('#adminTabs .tab').forEach(el=>{
+    el.classList.toggle('active', el.dataset.tab===name);
+  });
+}
+function renderAdminTab(name){
+  currentAdminTab = name;
+  setActiveTab(name);
+  const c = document.getElementById('admin-content');
+  if(name==='setup') return renderSetupTab(c);
+  if(!fbReady){
+    c.innerHTML = `<div class="card"><div class="empty">پہلے "Firebase سیٹ اپ" ٹیب سے کنکشن مکمل کریں۔</div></div>`;
+    return;
+  }
+  if(name==='courses') return renderCoursesTab(c);
+  if(name==='enroll') return renderEnrollTab(c);
+  if(name==='regrequests') return renderRegRequestsTab(c);
+  if(name==='progress') return renderProgressTab(c);
+  if(name==='certs') return renderCertsTab(c);
+  if(name==='settings') return renderSettingsTab(c);
+  if(name==='share') return renderShareTab(c);
+}
+
+/* --- Firebase Setup (Director only) --- */
+function renderSetupTab(c){
+  const statusMsg = fbReady
+    ? `<div class="msgbox">✅ Firebase سے کامیابی سے منسلک ہے۔ ڈیٹا اب ریئل ٹائم میں سنکرونائز ہو رہا ہے۔</div>`
+    : `<div class="msgbox">⚠️ ابھی Firebase منسلک نہیں۔ نیچے اپنا فائر بیس کنفیگ پیسٹ کریں۔</div>`;
+
+  c.innerHTML = `<div class="card">
+    <h2>Firebase سیٹ اپ</h2>
+    ${statusMsg}
+    <details ${fbReady?'':'open'}>
+      <summary style="cursor:pointer; font-weight:600; margin-bottom:10px;">مرحلہ وار طریقہ دیکھیں</summary>
+      <ol class="steps urdu" dir="rtl">
+        <li>console.firebase.google.com پر جائیں اور اپنے گوگل اکاؤنٹ سے لاگ ان کریں۔</li>
+        <li>"Add project" پر کلک کر کے نام لکھیں (مثلاً AWD-Learning-Hub)، Analytics کو skip کر دیں۔</li>
+        <li>بائیں مینیو میں Build → Realtime Database کھولیں → Create Database → کوئی بھی لوکیشن منتخب کریں → "Start in test mode" چنیں۔</li>
+        <li>اوپر ⚙️ آئیکن → Project settings میں جائیں۔ نیچے "Your apps" میں ویب آئیکن &lt;/&gt; پر کلک کریں، نام لکھ کر Register app کریں۔</li>
+        <li>جو کوڈ نظر آئے (const firebaseConfig = {...}) وہ پورا کاپی کر کے نیچے خانے میں پیسٹ کریں۔</li>
+        <li>Realtime Database میں "Rules" ٹیب پر جا کر یہ لکھیں تاکہ سب پڑھ/لکھ سکیں: <code>{"rules":{".read":true,".write":true}}</code> اور Publish کریں۔</li>
+      </ol>
+    </details>
+    <label>یہاں پورا Firebase Config کوڈ پیسٹ کریں</label>
+    <textarea class="code" id="fbConfigInput" placeholder='{"apiKey":"...","authDomain":"...","databaseURL":"...","projectId":"...","storageBucket":"...","messagingSenderId":"...","appId":"..."}'></textarea>
+    <button class="btn-primary btn-block" onclick="saveFirebaseConfig()">محفوظ کریں اور منسلک کریں</button>
+  </div>`;
+}
+
+function parseFirebaseConfigText(text){
+  const match = text.match(/{[\s\S]*}/);
+  if(!match) throw new Error('کنفیگ نہیں ملا');
+  const fn = new Function('return (' + match[0] + ')');
+  return fn();
+}
+
+function saveFirebaseConfig(){
+  const text = document.getElementById('fbConfigInput').value.trim();
+  if(!text){ showToast('پہلے کنفیگ پیسٹ کریں'); return; }
+  try{
+    const cfg = parseFirebaseConfigText(text);
+    if(!cfg.databaseURL){ showToast('databaseURL موجود نہیں، مکمل کوڈ پیسٹ کریں'); return; }
+    FIREBASE_CONFIG = cfg;
+    localStorage.setItem('awd_fb_config', JSON.stringify(cfg));
+    initFirebaseIfPossible();
+    setTimeout(()=>{ renderAdminTabs(); renderAdminTab('courses'); }, 600);
+    showToast('محفوظ ہو گیا، منسلک ہو رہا ہے...');
+  }catch(e){
+    showToast('کنفیگ پڑھنے میں مسئلہ: '+e.message);
+  }
+}
+
+/* --- Courses & Lectures --- */
+function renderCoursesTab(c){
+  let html = `<div class="card">
+    <h2>نیا کورس شامل کریں</h2>
+    <div class="row">
+      <input type="text" id="newCourseName" placeholder="کورس کا نام لکھیں" dir="auto">
+      <button class="btn-primary" onclick="addCourse()">شامل کریں</button>
+    </div>
+  </div>`;
+
+  const ids = Object.keys(DATA.courses);
+  if(ids.length===0) html += `<div class="empty">ابھی کوئی کورس شامل نہیں کیا گیا۔</div>`;
+
+  ids.forEach(id=>{
+    const course = DATA.courses[id];
+    const lectures = course.lectures || [];
+    html += `<div class="course-item">
+      <h3>
+        <input type="text" dir="auto" value="${escapeAttr(course.name)}" onchange="renameCourse('${id}',this.value)">
+        <button class="btn-danger" style="padding:6px 10px;font-size:.75rem;" onclick="deleteCourse('${id}')">حذف</button>
+      </h3>`;
+    lectures.forEach((lec,idx)=>{
+      html += `<div class="lecture-row">
+        <span class="num">${lec.num}</span>
+        <input type="text" value="${escapeAttr(lec.link)}" placeholder="گوگل ڈرائیو لنک" onchange="updateLectureLink('${id}',${idx},this.value)">
+        <button class="btn-secondary" style="padding:8px 10px;" onclick="removeLecture('${id}',${idx})">✕</button>
+      </div>`;
+    });
+    html += `<div class="row" style="margin-top:8px;">
+      <button class="btn-secondary" onclick="addLecture('${id}')">+ لیکچر شامل کریں</button>
+    </div>
+    <label style="margin-top:12px;">اس کورس کی رجسٹریشن/انرولمنٹ ہدایات (سٹوڈنٹ کو یہی نظر آئیں گی)</label>
+    <textarea dir="auto" onchange="updateRegInstructions('${id}',this.value)" placeholder="مثلاً: فیس جمع کروانے کی تفصیل، بینک اکاؤنٹ، شرائط وغیرہ لکھیں">${escapeHtml(course.registrationInstructions||'')}</textarea>
+    </div>`;
+  });
+
+  c.innerHTML = html;
+}
+function addCourse(){
+  if(!requireFirebase()) return;
+  const name = document.getElementById('newCourseName').value.trim();
+  if(!name){ showToast('کورس کا نام لکھیں'); return; }
+  const id = uid('course');
+  db.ref('courses/'+id).set({name, lectures:[], registrationInstructions:''});
+  db.ref('enrollments/'+id).set([]);
+  showToast('کورس شامل ہو گیا');
+}
+function updateRegInstructions(courseId, value){
+  if(!requireFirebase()) return;
+  db.ref('courses/'+courseId+'/registrationInstructions').set(value);
+}
+function renameCourse(id, name){
+  if(!requireFirebase()) return;
+  db.ref('courses/'+id+'/name').set(name);
+}
+function deleteCourse(id){
+  if(!requireFirebase()) return;
+  if(!confirm('کیا واقعی اس کورس کو حذف کرنا چاہتے ہیں؟')) return;
+  db.ref('courses/'+id).remove();
+  db.ref('enrollments/'+id).remove();
+  showToast('کورس حذف ہو گیا');
+}
+function addLecture(courseId){
+  if(!requireFirebase()) return;
+  const course = DATA.courses[courseId];
+  const lectures = (course.lectures||[]).slice();
+  lectures.push({num: lectures.length+1, title:'', link:''});
+  db.ref('courses/'+courseId+'/lectures').set(lectures);
+}
+function removeLecture(courseId, idx){
+  if(!requireFirebase()) return;
+  const course = DATA.courses[courseId];
+  const lectures = (course.lectures||[]).slice();
+  lectures.splice(idx,1);
+  lectures.forEach((l,i)=>l.num=i+1);
+  db.ref('courses/'+courseId+'/lectures').set(lectures);
+}
+function updateLectureLink(courseId, idx, value){
+  if(!requireFirebase()) return;
+  db.ref(`courses/${courseId}/lectures/${idx}/link`).set(value);
+}
+
+/* --- Enrollment --- */
+function renderEnrollTab(c){
+  const ids = Object.keys(DATA.courses);
+  let courseOptions = ids.map(id=>`<option value="${id}">${escapeHtml(DATA.courses[id].name)}</option>`).join('');
+  let html = `<div class="card">
+    <h2>طالب علم کو کورس میں شامل کریں</h2>
+    <label>نام (اختیاری)</label>
+    <input type="text" id="enrollName" dir="auto" placeholder="طالب علم کا نام">
+    <label>موبائل نمبر یا ای میل</label>
+    <input type="text" id="enrollContact" placeholder="03xxxxxxxxx یا email@example.com">
+    <label>کورس منتخب کریں</label>
+    <select id="enrollCourse">${courseOptions || '<option value="">پہلے کورس بنائیں</option>'}</select>
+    <button class="btn-primary btn-block" onclick="enrollStudent()">انرول کریں</button>
+  </div>`;
+
+  ids.forEach(id=>{
+    const course = DATA.courses[id];
+    const list = DATA.enrollments[id]||[];
+    html += `<div class="card"><h2>${escapeHtml(course.name)} <span class="small">(${list.length} طلبہ)</span></h2>`;
+    if(list.length===0){ html += `<div class="empty">کوئی طالب علم شامل نہیں</div>`; }
+    else{
+      html += `<table><tr><th>نام</th><th>رابطہ</th><th>پیشرفت</th><th></th></tr>`;
+      list.forEach(sid=>{
+        const name = DATA.studentNames[sid] || '-';
+        const p = getProgress(sid, id);
+        const total = (course.lectures||[]).length;
+        const pct = total ? Math.round((p.unlocked/total)*100) : 0;
+        html += `<tr>
+          <td dir="auto">${escapeHtml(name)}</td>
+          <td>${escapeHtml(sid)}</td>
+          <td>${pct}%</td>
+          <td><button class="btn-danger" style="padding:5px 9px;font-size:.72rem;" onclick="unenroll('${id}','${sid}')">ہٹائیں</button></td>
+        </tr>`;
+      });
+      html += `</table>`;
+    }
+    html += `</div>`;
+  });
+
+  c.innerHTML = html;
+}
+function enrollStudent(){
+  if(!requireFirebase()) return;
+  const courseId = document.getElementById('enrollCourse').value;
+  const contact = normalizeId(document.getElementById('enrollContact').value);
+  const name = document.getElementById('enrollName').value.trim();
+  if(!courseId){ showToast('پہلے کورس بنائیں'); return; }
+  if(!contact){ showToast('موبائل نمبر یا ای میل لکھیں'); return; }
+  const list = (DATA.enrollments[courseId]||[]).slice();
+  if(!list.includes(contact)) list.push(contact);
+  db.ref('enrollments/'+courseId).set(list);
+  if(name) db.ref('studentNames/'+contact).set(name);
+  showToast('طالب علم شامل ہو گیا');
+}
+function unenroll(courseId, sid){
+  if(!requireFirebase()) return;
+  const list = (DATA.enrollments[courseId]||[]).filter(x=>x!==sid);
+  db.ref('enrollments/'+courseId).set(list);
+}
+
+/* --- Registration Requests (from Student "Register" form) --- */
+function renderRegRequestsTab(c){
+  const reqs = DATA.registrationRequests || {};
+  const ids = Object.keys(reqs).sort((a,b)=> (reqs[b].createdAt||0) - (reqs[a].createdAt||0));
+  let html = `<div class="card"><h2>رجسٹریشن درخواستیں</h2>`;
+  if(ids.length===0){
+    html += `<div class="empty">ابھی کوئی درخواست موصول نہیں ہوئی</div>`;
+  } else {
+    ids.forEach(id=>{
+      const r = reqs[id];
+      const statusBadge = r.status==='approved' ? '<span class="badge done">انرول ہو چکا</span>'
+        : r.status==='rejected' ? '<span class="badge locked">مسترد شدہ</span>'
+        : '<span class="badge open">زیر التوا</span>';
+      html += `<div class="course-item">
+        <div class="row" style="align-items:flex-start;">
+          <div style="flex:2;">
+            <div dir="auto"><b>${escapeHtml(r.name)}</b> ${statusBadge}</div>
+            <div class="small">📱 ${escapeHtml(r.whatsapp)}</div>
+            <div class="small" dir="auto">کورس: ${escapeHtml(r.courseName)}</div>
+          </div>
+          ${r.screenshot ? `<div><img src="${r.screenshot}" style="max-width:90px;border-radius:8px;border:1px solid #e2ddd0;cursor:pointer;" onclick="viewFullScreenshot('${id}')"></div>` : '<div class="small">کوئی سکرین شاٹ نہیں</div>'}
+        </div>
+        <div class="row" style="margin-top:8px;">
+          ${r.status==='pending' ? `<button class="btn-teal" onclick="approveRegistration('${id}')">منظور کریں و انرول کریں ✔</button>
+          <button class="btn-danger" onclick="rejectRegistration('${id}')">مسترد کریں</button>` : `<button class="btn-secondary" onclick="deleteRegistration('${id}')">فہرست سے ہٹائیں</button>`}
+        </div>
+      </div>`;
+    });
+  }
+  html += `</div>`;
+  c.innerHTML = html;
+}
+function viewFullScreenshot(id){
+  const r = DATA.registrationRequests[id];
+  if(!r || !r.screenshot) return;
+  const w = window.open('');
+  w.document.write(`<img src="${r.screenshot}" style="max-width:100%;">`);
+}
+function approveRegistration(id){
+  if(!requireFirebase()) return;
+  const r = DATA.registrationRequests[id];
+  if(!r) return;
+  const sid = normalizeId(r.whatsapp);
+  const list = (DATA.enrollments[r.courseId]||[]).slice();
+  if(!list.includes(sid)) list.push(sid);
+  db.ref('enrollments/'+r.courseId).set(list);
+  db.ref('studentNames/'+sid).set(r.name);
+  db.ref('registrationRequests/'+id+'/status').set('approved');
+  showToast('طالب علم انرول ہو گیا');
+}
+function rejectRegistration(id){
+  if(!requireFirebase()) return;
+  db.ref('registrationRequests/'+id+'/status').set('rejected');
+}
+function deleteRegistration(id){
+  if(!requireFirebase()) return;
+  db.ref('registrationRequests/'+id).remove();
+}
+
+/* --- Progress (read-only helper) --- */
+function getProgress(studentId, courseId){
+  const p = (DATA.progress[studentId] && DATA.progress[studentId][courseId]) || {};
+  return {
+    unlocked: p.unlocked||0,
+    lastOpenTime: p.lastOpenTime||0,
+    certRequested: !!p.certRequested,
+    certIssued: !!p.certIssued
+  };
+}
+
+function renderProgressTab(c){
+  const ids = Object.keys(DATA.courses);
+  let html = '';
+  if(ids.length===0) html = `<div class="empty">ابھی کوئی کورس موجود نہیں</div>`;
+  ids.forEach(id=>{
+    const course = DATA.courses[id];
+    const list = DATA.enrollments[id]||[];
+    html += `<div class="card"><h2>${escapeHtml(course.name)}</h2>`;
+    if(list.length===0){ html+=`<div class="empty">کوئی طالب علم شامل نہیں</div>`; }
+    else{
+      const total = (course.lectures||[]).length||1;
+      list.forEach(sid=>{
+        const p = getProgress(sid, id);
+        const pct = Math.round((p.unlocked/total)*100);
+        const name = DATA.studentNames[sid]||sid;
+        html += `<div style="margin-bottom:10px;">
+          <div class="small" dir="auto"><b>${escapeHtml(name)}</b> — ${escapeHtml(sid)}</div>
+          <div class="progressbar"><div style="width:${pct}%;"></div></div>
+          <div class="small">${p.unlocked}/${(course.lectures||[]).length} لیکچرز مکمل ${p.unlocked>=(course.lectures||[]).length && (course.lectures||[]).length>0 ? '— کورس مکمل ✅' : ''}</div>
+        </div>`;
+      });
+    }
+    html += `</div>`;
+  });
+  c.innerHTML = html;
+}
+
+/* --- Certificates --- */
+function renderCertsTab(c){
+  let rows = [];
+  Object.keys(DATA.courses).forEach(id=>{
+    const course = DATA.courses[id];
+    (DATA.enrollments[id]||[]).forEach(sid=>{
+      const p = getProgress(sid, id);
+      if(p.certRequested) rows.push({sid, courseId:id, courseName:course.name, issued:p.certIssued});
+    });
+  });
+  let html = `<div class="card"><h2>سرٹیفکیٹ کی درخواستیں</h2>`;
+  if(rows.length===0){ html += `<div class="empty">ابھی کوئی درخواست موجود نہیں</div>`; }
+  else{
+    html += `<table><tr><th>نام</th><th>رابطہ</th><th>کورس</th><th>حیثیت</th><th></th></tr>`;
+    rows.forEach(r=>{
+      const name = DATA.studentNames[r.sid]||'-';
+      html += `<tr>
+        <td dir="auto">${escapeHtml(name)}</td>
+        <td>${escapeHtml(r.sid)}</td>
+        <td dir="auto">${escapeHtml(r.courseName)}</td>
+        <td>${r.issued? '<span class="badge done">بھیج دیا گیا</span>':'<span class="badge open">زیر التوا</span>'}</td>
+        <td>
+          ${!r.issued? `<button class="btn-teal" style="padding:6px 9px;font-size:.72rem;" onclick="markCertIssued('${r.sid}','${r.courseId}')">بھیج دیا ✔</button>`:''}
+          <button class="btn-secondary" style="padding:6px 9px;font-size:.72rem;" onclick="printCert('${r.sid}','${r.courseId}')">پرنٹ کریں</button>
+        </td>
+      </tr>`;
+    });
+    html += `</table>`;
+  }
+  html += `</div>`;
+  c.innerHTML = html;
+}
+function markCertIssued(sid, courseId){
+  if(!requireFirebase()) return;
+  db.ref(`progress/${sid}/${courseId}/certIssued`).set(true);
+}
+function printCert(sid, courseId){
+  const course = DATA.courses[courseId];
+  const name = DATA.studentNames[sid] || sid;
+  const w = window.open('', '_blank');
+  w.document.write(`
+    <html><head><title>Certificate</title>
+    <style>
+      body{font-family:'Segoe UI',sans-serif; text-align:center; padding:60px; background:#fdfcf7;}
+      .cert{border:10px solid #E8A33D; padding:60px 40px; max-width:700px; margin:0 auto;}
+      h1{color:#101B2D; font-size:2rem; margin-bottom:0;}
+      h2{color:#C9821E; font-weight:400;}
+      .name{font-size:1.8rem; margin:26px 0; color:#101B2D; border-bottom:2px solid #E8A33D; display:inline-block; padding-bottom:6px;}
+      .course{font-size:1.2rem; margin:10px 0 30px;}
+      .date{margin-top:40px; color:#68707f;}
+    </style></head>
+    <body>
+      <div class="cert">
+        <h1>Certificate of Completion</h1>
+        <h2>AWD Learning Hub — Skills Courses</h2>
+        <p>یہ سرٹیفکیٹ اس بات کی تصدیق کرتا ہے کہ</p>
+        <div class="name">${escapeHtml(name)}</div>
+        <p>نے مندرجہ ذیل کورس کامیابی سے مکمل کر لیا ہے:</p>
+        <div class="course"><b>${escapeHtml(course.name)}</b></div>
+        <div class="date">تاریخ: ${new Date().toLocaleDateString()}</div>
+      </div>
+      <script>window.print()<\/script>
+    </body></html>
+  `);
+}
+
+/* --- Settings (Director only) --- */
+function renderSettingsTab(c){
+  c.innerHTML = `<div class="card">
+    <h2>ٹول کا نام</h2>
+    <input type="text" id="setAppTitle" value="${escapeAttr(DATA.appTitle)}" dir="auto">
+    <button class="btn-secondary btn-block" onclick="saveAppTitle()">محفوظ کریں</button>
+  </div>
+  <div class="card">
+    <h2>"انرولمنٹ نہیں ہے" کا پیغام</h2>
+    <textarea id="setNotEnrolled" dir="auto">${escapeHtml(DATA.settings.notEnrolledMessage)}</textarea>
+    <button class="btn-secondary btn-block" onclick="saveNotEnrolled()">محفوظ کریں</button>
+  </div>
+  <div class="card">
+    <h2>Firebase کنکشن تبدیل کریں</h2>
+    <p class="small">اگر آپ کسی اور Firebase پراجیکٹ سے جوڑنا چاہیں تو یہاں سے دوبارہ سیٹ اپ کھولیں۔</p>
+    <button class="btn-secondary btn-block" onclick="renderAdminTab('setup')">Firebase سیٹ اپ کھولیں</button>
+  </div>`;
+}
+function saveAppTitle(){
+  if(!requireFirebase()) return;
+  db.ref('appTitle').set(document.getElementById('setAppTitle').value.trim() || DEFAULT_DATA.appTitle);
+  showToast('محفوظ ہو گیا');
+}
+function saveNotEnrolled(){
+  if(!requireFirebase()) return;
+  db.ref('settings/notEnrolledMessage').set(document.getElementById('setNotEnrolled').value);
+  showToast('محفوظ ہو گیا');
+}
+
+/* --- Share file (only needed once, to hand out a pre-configured copy) --- */
+function renderShareTab(c){
+  c.innerHTML = `<div class="card">
+    <h2>فائل شیئر کریں</h2>
+    <p class="urdu" dir="rtl">
+      یہ بٹن Firebase کنفیگریشن سمیت ایک تیار فائل ڈاؤن لوڈ کرتا ہے۔ یہ فائل ایک بار Teachers اور Students کو واٹس ایپ پر بھیج دیں —
+      وہ خود بخود اسی ڈیٹا بیس سے جڑ جائیں گے۔ اس کے بعد آپ جو بھی تبدیلی کریں گے (نیا کورس، لنک، انرولمنٹ) وہ سب کے پاس خود بخود پہنچ جائے گی،
+      دوبارہ فائل بھیجنے کی ضرورت نہیں پڑے گی۔
+    </p>
+    <button class="btn-primary btn-block" onclick="exportHtml()" ${fbReady?'':'disabled'}>📥 تیار فائل ڈاؤن لوڈ کریں</button>
+    ${fbReady?'':'<div class="small" style="margin-top:8px;">پہلے Firebase سیٹ اپ مکمل کریں۔</div>'}
+  </div>`;
+}
+function exportHtml(){
+  if(!requireFirebase()) return;
+  const doc = document.documentElement.cloneNode(true);
+  const cfgScript = doc.querySelector('#fb-config');
+  cfgScript.textContent = JSON.stringify(FIREBASE_CONFIG);
+  doc.querySelectorAll('input[type=password]').forEach(i=>i.removeAttribute('value'));
+  const html = '<!DOCTYPE html>\n' + doc.outerHTML;
+  const blob = new Blob([html], {type:'text/html'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const safeName = (DATA.appTitle||'AWD-Learning-Hub').replace(/[^a-zA-Z0-9\u0600-\u06FF -]/g,'').trim().replace(/\s+/g,'-') || 'AWD-Learning-Hub';
+  a.href = url; a.download = safeName + '.html';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('فائل ڈاؤن لوڈ ہو گئی');
+}
+
+/* ================= STUDENT PANEL ================= */
+function openStudent(){
+  hideAll();
+  document.getElementById('view-student').classList.remove('hidden');
+  showBack();
+  currentStudentCourseId = null;
+  currentStudentSid = null;
+  if(!fbReady){
+    document.getElementById('student-content').innerHTML = `<div class="empty">یہ ٹول ابھی سیٹ اپ نہیں ہوا۔ Director سے رابطہ کریں۔</div>`;
+    return;
+  }
+  renderStudentCourseList();
+}
+function renderStudentCourseList(){
+  const c = document.getElementById('student-content');
+  const ids = Object.keys(DATA.courses);
+  if(ids.length===0){ c.innerHTML = `<div class="empty">ابھی کوئی کورس دستیاب نہیں</div>`; return; }
+  let html = `<div class="card"><h2>دستیاب کورسز</h2>`;
+  ids.forEach(id=>{
+    const course = DATA.courses[id];
+    html += `<div class="course-item" style="cursor:pointer;" onclick="openStudentCourse('${id}')">
+      <h3 style="display:block;"><span dir="auto">${escapeHtml(course.name)}</span></h3>
+      <div class="small">${(course.lectures||[]).length} لیکچرز</div>
+    </div>`;
+  });
+  html += `</div>`;
+  c.innerHTML = html;
+}
+function openStudentCourse(courseId){
+  currentStudentCourseId = courseId;
+  currentStudentSid = null;
+  const course = DATA.courses[courseId];
+  const c = document.getElementById('student-content');
+  c.innerHTML = `<div class="card">
+    <button class="btn-secondary" onclick="backToStudentList()">&larr; واپس کورسز کی فہرست</button>
+    <h2 style="margin-top:10px;" dir="auto">${escapeHtml(course.name)}</h2>
+    <label>اپنا رجسٹرڈ موبائل نمبر یا ای میل درج کریں</label>
+    <input type="text" id="studentContact" placeholder="03xxxxxxxxx یا email@example.com">
+    <button class="btn-primary btn-block" onclick="verifyStudent('${courseId}')">داخل ہوں</button>
+    <div style="margin-top:14px;">
+      <button class="btn-secondary btn-block" onclick="openRegistrationForm('${courseId}')">کورس میں رجسٹریشن/انرولمنٹ کروائیں</button>
+    </div>
+    <div id="studentAreaMsg"></div>
+  </div>`;
+}
+function backToStudentList(){
+  currentStudentCourseId = null;
+  currentStudentSid = null;
+  renderStudentCourseList();
+}
+let pendingScreenshotData = null;
+function compressImageFile(file, maxWidth, quality){
+  return new Promise((resolve, reject)=>{
+    const reader = new FileReader();
+    reader.onload = e=>{
+      const img = new Image();
+      img.onload = ()=>{
+        let w = img.width, h = img.height;
+        if(w > maxWidth){ h = Math.round(h * maxWidth / w); w = maxWidth; }
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = reject;
+      img.src = e.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+function openRegistrationForm(courseId){
+  pendingScreenshotData = null;
+  const course = DATA.courses[courseId];
+  const instructions = (course && course.registrationInstructions) ? course.registrationInstructions : 'اس کورس کے لیے ابھی ہدایات شامل نہیں کی گئیں۔ براہ کرم ڈائریکٹر سے رابطہ کریں۔';
+  const c = document.getElementById('student-content');
+  c.innerHTML = `<div class="card">
+    <button class="btn-secondary" onclick="openStudentCourse('${courseId}')">&larr; واپس</button>
+    <h2 style="margin-top:10px;" dir="auto">رجسٹریشن — ${escapeHtml(course.name)}</h2>
+    <div class="msgbox urdu" dir="rtl">${escapeHtml(instructions)}</div>
+    <label>اپنا نام لکھیں</label>
+    <input type="text" id="regName" dir="auto" placeholder="مکمل نام">
+    <label>اپنا واٹس ایپ نمبر لکھیں</label>
+    <input type="text" id="regWhatsapp" placeholder="03xxxxxxxxx">
+    <label>فیس جمع کروانے کی رسید/سکرین شاٹ شیئر کریں (اختیاری)</label>
+    <input type="file" id="regScreenshot" accept="image/*" onchange="handleScreenshotSelect(event)">
+    <div id="regScreenshotPreview" class="small" style="margin-top:6px;"></div>
+    <button class="btn-primary btn-block" onclick="submitRegistration('${courseId}')">Send</button>
+    <div id="regResultMsg"></div>
+  </div>`;
+}
+function handleScreenshotSelect(event){
+  const file = event.target.files[0];
+  if(!file) return;
+  const preview = document.getElementById('regScreenshotPreview');
+  preview.textContent = 'تصویر تیار ہو رہی ہے...';
+  compressImageFile(file, 800, 0.6).then(dataUrl=>{
+    pendingScreenshotData = dataUrl;
+    preview.innerHTML = `<img src="${dataUrl}" style="max-width:140px;border-radius:8px;border:1px solid #e2ddd0;">`;
+  }).catch(()=>{
+    preview.textContent = 'تصویر پڑھنے میں مسئلہ ہوا، دوبارہ کوشش کریں۔';
+  });
+}
+function submitRegistration(courseId){
+  if(!requireFirebase()) return;
+  const course = DATA.courses[courseId];
+  const name = document.getElementById('regName').value.trim();
+  const whatsapp = document.getElementById('regWhatsapp').value.trim();
+  if(!name){ showToast('اپنا نام لکھیں'); return; }
+  if(!whatsapp){ showToast('واٹس ایپ نمبر لکھیں'); return; }
+  const reqId = uid('reg');
+  const payload = {
+    courseId, courseName: course.name, name, whatsapp,
+    status: 'pending',
+    createdAt: firebase.database.ServerValue.TIMESTAMP
+  };
+  if(pendingScreenshotData) payload.screenshot = pendingScreenshotData;
+  db.ref('registrationRequests/'+reqId).set(payload).then(()=>{
+    document.getElementById('regResultMsg').innerHTML = `<div class="msgbox">آپ کی درخواست موصول ہو گئی ہے۔ تصدیق کے بعد آپ کو اس کورس تک رسائی دے دی جائے گی۔</div>`;
+  }).catch(e=>{
+    showToast('بھیجنے میں مسئلہ: '+e.message);
+  });
+}
+function verifyStudent(courseId){
+  const raw = document.getElementById('studentContact').value;
+  const sid = normalizeId(raw);
+  if(!sid){ showToast('موبائل نمبر یا ای میل درج کریں'); return; }
+  const enrolled = (DATA.enrollments[courseId]||[]).includes(sid);
+  if(!enrolled){
+    document.getElementById('studentAreaMsg').innerHTML = `<div class="msgbox urdu" dir="rtl">${escapeHtml(DATA.settings.notEnrolledMessage)}</div>`;
+    return;
+  }
+  currentStudentSid = sid;
+  renderStudentLectures(courseId, sid);
+}
+function renderStudentLectures(courseId, sid){
+  const course = DATA.courses[courseId];
+  if(!course){ backToStudentList(); return; }
+  const p = getProgress(sid, courseId);
+  const lectures = course.lectures || [];
+  const c = document.getElementById('student-content');
+
+  let lecturesHtml = '';
+  lectures.forEach((lec, idx)=>{
+    if(idx < p.unlocked){
+      lecturesHtml += `<div class="lec-line">
+        <span>لیکچر ${lec.num}</span>
+        <a class="linkbtn" href="${escapeAttr(lec.link)}" target="_blank">دوبارہ دیکھیں</a>
+      </div>`;
+    } else if(idx === p.unlocked){
+      const elapsed = Date.now() - p.lastOpenTime;
+      const canOpen = p.unlocked===0 || elapsed >= LOCK_MS;
+      if(canOpen){
+        lecturesHtml += `<div class="lec-line">
+          <span>لیکچر ${lec.num} <span class="badge open">تیار</span></span>
+          <button class="btn-primary" style="padding:7px 12px;font-size:.78rem;" onclick="openLecture('${courseId}','${sid}',${idx})">لیکچر کھولیں</button>
+        </div>`;
+      } else {
+        const remain = LOCK_MS - elapsed;
+        const hrs = Math.floor(remain/3600000);
+        const mins = Math.floor((remain%3600000)/60000);
+        lecturesHtml += `<div class="lec-line">
+          <span class="lockicon">🔒 لیکچر ${lec.num}</span>
+          <span class="badge locked">${hrs} گھنٹے ${mins} منٹ بعد</span>
+        </div>`;
+      }
+    } else {
+      lecturesHtml += `<div class="lec-line">
+        <span class="lockicon">🔒 لیکچر ${lec.num}</span>
+        <span class="badge locked">ابھی بند ہے</span>
+      </div>`;
+    }
+  });
+
+  let certHtml = '';
+  if(lectures.length>0 && p.unlocked >= lectures.length){
+    if(p.certIssued){
+      certHtml = `<div class="msgbox">🎉 مبارک ہو! کورس مکمل ہو چکا ہے۔ آپ کا سرٹیفکیٹ بھیج دیا گیا ہے۔</div>`;
+    } else if(p.certRequested){
+      certHtml = `<div class="msgbox">درخواست موصول ہو چکی ہے، جلد آپ کو سرٹیفکیٹ بھیجا جائے گا۔</div>`;
+    } else {
+      certHtml = `<button class="btn-teal btn-block" onclick="requestCert('${courseId}','${sid}')">🏆 کورس مکمل! سرٹیفکیٹ کی درخواست کریں</button>`;
+    }
+  }
+
+  c.innerHTML = `<div class="card">
+    <button class="btn-secondary" onclick="backToStudentList()">&larr; واپس کورسز کی فہرست</button>
+    <h2 style="margin-top:10px;" dir="auto">${escapeHtml(course.name)}</h2>
+    <div class="small">ہر نیا لیکچر پچھلے لیکچر کے ${LOCK_HOURS} گھنٹے بعد کھلتا ہے۔</div>
+    <div style="margin-top:10px;">${lecturesHtml || '<div class="empty">ابھی کوئی لیکچر شامل نہیں</div>'}</div>
+    ${certHtml}
+  </div>`;
+}
+function openLecture(courseId, sid, idx){
+  if(!requireFirebase()) return;
+  const course = DATA.courses[courseId];
+  const lec = course.lectures[idx];
+  window.open(lec.link || '#', '_blank');
+  db.ref(`progress/${sid}/${courseId}`).update({
+    unlocked: idx+1,
+    lastOpenTime: firebase.database.ServerValue.TIMESTAMP
+  });
+}
+function requestCert(courseId, sid){
+  if(!requireFirebase()) return;
+  db.ref(`progress/${sid}/${courseId}/certRequested`).set(true);
+  showToast('درخواست بھیج دی گئی');
+}
+
+/* ================= INIT ================= */
+FIREBASE_CONFIG = loadEmbeddedConfig();
+document.getElementById('appTitle').textContent = DATA.appTitle;
+if(FIREBASE_CONFIG){
+  initFirebaseIfPossible();
+} else {
+  const dot = document.getElementById('connDot');
+  const txt = document.getElementById('connText');
+  if(dot) dot.className='dot-status offline';
+  if(txt) txt.textContent='Firebase سیٹ اپ درکار ہے';
+}
+
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  });
+}
+</script>
+</body>
+</html>
